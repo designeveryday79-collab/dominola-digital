@@ -595,8 +595,9 @@ window.DOMINOLA_ANIMAL_ART_IDS=["ar-001", "ar-002", "ar-003", "ar-004", "ar-005"
   // pausal form (waqf): stop on a sukun, ة → هـ sound, tanween fatha → fatha; only for words that carry diacritics
   function waqf(t){
     if(!HAS.test(t)) return t;
+    if(/ْت[َُِ]$/.test(t)) return t;                  // charter: «أَحْسَنْتَ» keeps its vowel (the iPhone swallows «أَحْسَنْتْ»)
     t = t.replace(/[ً-ِْ]+$/, '');
-    if(/ّ$/.test(t)) return t;
+    if(/ّ$/.test(t)) return t.replace(/ّ$/, 'ْ');      // charter: a doubled last letter pauses on a sukun («أُمّ» → «أُمْ»)
     const L = t.slice(-1), prev = t.slice(-2, -1);
     if(/[اآىـ]/.test(L)) return t;
     if(/[وي]/.test(L) && !/[َْ]/.test(prev)) return t;
@@ -619,18 +620,35 @@ window.DOMINOLA_ANIMAL_ART_IDS=["ar-001", "ar-002", "ar-003", "ar-004", "ar-005"
       return s + (w ? ' ' + w : '');
     });
   }
+  // ---- Arabic speech charter (docs/ARABIC-SPEECH-CHARTER.md, shared with Manhagola) ---------------------------------------
+  const CFG = {allah: 'اللاه', allahGen: 'اللّاه'};   // name of Allah: #7 at a sentence start / nominative / accusative, #1 in the genitive (owner's iPhone test, 16 Dec 2026)
+  const VERSE = /[\uFD3E\uFD3F\u0671\u06D6-\u06ED\u08F0-\u08F2]/;
+  const noVerses = t => VERSE.test(t) ? t.replace(/\uFD3F[^\uFD3E]*\uFD3E?/g, ' ، ').replace(/[^\s]*[\u0671\u06D6-\u06ED\u08F0-\u08F2][^\s]*/g, ' ') : t;   // Quran text is never read by the device voice
+  const GEN_PREV = new Set('بسم باسم اسم رسول عبد عباد بيت كتاب كلام سبحان نبي دين ذكر رحمة نعمة نعم خلق فضل أمر بإذن إذن عند حب طاعة حمد من إلى الى عن على في مع حتى سبيل وجه آيات صلاة شكر قدرة'.split(' '));
+  function allahWord(w, prev){
+    const core = strip(w), m = core.match(/^([وفبت]?)(ال|ل)?له(م)?$/); if(!m || (!m[1] && !m[2]) || (m[1] && !m[2] && core.length < 4)) return w;
+    const li = m[2] === 'ل', pre = m[1] ? m[1] + ({'و':'َ','ف':'َ','ب':'ِ','ت':'َ'})[m[1]] : '';
+    const endV = (w.match(/ه([ً-ْ]*)/) || ['', ''])[1].replace(/ّ/g, ''), pv = strip(prev || ''), pv2 = pv.replace(/^[وف](?=.{3,})/, '');
+    const gen = !m[3] && (li || m[1] === 'ب' || /ِ/.test(endV) || GEN_PREV.has(pv) || GEN_PREV.has(pv2));
+    let base = gen ? CFG.allahGen : CFG.allah;
+    if(li) base = 'لِ' + base.replace(/^[اأإٱ][ً-ْ]*ل[ً-ْ]*/, ''); else if(pre) base = 'ا' + base.replace(/^[اأإٱ][ً-ْ]*/, '');
+    return pre + base + (m[3] ? 'ُمَّ' : '');
+  }
+  function sayAllah(t){ let prev = ''; return t.replace(/[^\s،.؟!:؛]+|[،.؟!:؛]/g, w => { if(/^[،.؟!:؛]$/.test(w)){ prev = ''; return w; } const r = /لل|له/.test(strip(w)) ? allahWord(w, prev) : w; prev = w; return r; }); }
+  const VOICEFIX = t => t.replace(/بَابَا|بابا[ً-ْ]+/g, 'بابا');   // iPhone: only the unvowelled «بابا» is read with tafkhim
   const cache = new Map();
   function prep(text, notes){
     const key = String(text || ''); if(!notes && cache.has(key)) return cache.get(key);
-    let t = numbers(symbols(clean(key)), notes);
+    let t = numbers(symbols(clean(noVerses(key).replace(/ﷺ/g, ' صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ '))), notes);
     t = t.replace(WORD, tok => vowelWord(tok, notes));
     // clause ends: stop on sukun
     t = t.replace(/([ء-يً-ْٰ]+)(\s*)(?=[،؛:.!؟…?]|$)/g, (m, w, sp) => { const x = waqf(w); if(notes && x !== w) notes.push('وقف: ' + w + ' → ' + x); return x + sp; });
+    t = sayAllah(VOICEFIX(t)).replace(/([:؛.!؟])\s*،+/g, '$1').replace(/^[\s،]+|[\s،]+$/g, '');
     t = t.replace(/\s+([،؛:.!؟…?])/g, '$1').replace(/\s+/g, ' ').trim();
     if(!notes){ if(cache.size > 600) cache.clear(); cache.set(key, t); }
     return t;
   }
-  const api = {prep, numWords, vowelWord, waqf, clean, strip};
+  const api = {prep, numWords, vowelWord, waqf, clean, strip, CFG, allahWord};
   root.DomiAr = api; if(typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2255,8 +2273,10 @@ function ttsEn(k){
 }
 // waqf: the spoken form stops on a sukun (أَسَدْ، بَقَرَةْ، بَبَّغَاءْ) so the device voice reads the vowelled word exactly, with no invented case ending
 function waqf(t){
-  t = String(t || '').trim().replace(/[\u064B-\u0650\u0652]+$/, '');
-  if(/\u0651$/.test(t)) return t;
+  t = String(t || '').trim();
+  if(/\u0652\u062A[\u064E\u064F\u0650]$/.test(t)) return t;            // charter: «أَحْسَنْتَ» keeps its vowel
+  t = t.replace(/[\u064B-\u0650\u0652]+$/, '');
+  if(/\u0651$/.test(t)) return t.replace(/\u0651$/, '\u0652');          // charter: «أُمّ» pauses as «أُمْ»
   const L = t.slice(-1), prev = t.slice(-2, -1);
   if(/[اآىـ]/.test(L)) return t;
   if(/[وي]/.test(L) && !/[\u0652\u064E]/.test(prev)) return t;   // long vowel (دُودُو، كِيوِي) vs consonant (رَهْوْ، ظَبْيْ)
@@ -2283,8 +2303,12 @@ function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); LANGS.order.f
   const ar = vs.filter(x => /^ar/i.test(x.lang)).map(x => ({x, s: (/ar[-_]sa/i.test(x.lang) ? 30 : /ar[-_]eg/i.test(x.lang) ? -20 : 0) + (/premium|enhanced|natural|neural|google/i.test(x.name) ? 20 : 0) + (x.localService ? 5 : 0)})).sort((a, b) => b.s - a.s);
   if(ar.length) VOICES.ar = ar[0].x; }catch(e){} }
 try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
+/* Arabic speech charter: READ_ALOUD = false turns the device read-aloud off (a distorted reading is worse than none); recorded clips (AUD) always win over the device voice */
+const READ_ALOUD = true;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1);
+let lastCancel = 0;
 let playing = null, queue = [], spk = 0;
-function stopAll(){ spk++; if(playing){ try{ playing.pause(); }catch(e){} playing = null; } try{ speechSynthesis.cancel(); }catch(e){} }
+function stopAll(){ spk++; if(playing){ try{ playing.pause(); }catch(e){} playing = null; } try{ if(speechSynthesis.speaking || speechSynthesis.pending) lastCancel = Date.now(); speechSynthesis.cancel(); }catch(e){} }
 function speak(keys){
   stopAll(); if(save.muted) return; queue = [].concat(keys || []).filter(Boolean);
   try{ if(!LAT() && !VOICES.ar && !speak._w && speechSynthesis.getVoices().length){ speak._w = 1; toast('لم نجد صوتًا عربيًا في جهازك. أضف صوتًا عربيًا من إعدادات الجهاز لتسمع القراءة.', 5000); } }catch(e){}
@@ -2293,11 +2317,12 @@ function speak(keys){
 function next(){
   const k = queue.shift(); if(!k) return; const my = spk;
   if(AUD[k]){ try{ playing = new Audio(AUD[k]); playing.onended = () => { if(my === spk) next(); }; playing.play().catch(()=>{}); }catch(e){} return; }
-  const t = ttsText(k); if(!t || !window.speechSynthesis){ next(); return; }
+  const t = ttsText(k); if(!t || !window.speechSynthesis || !READ_ALOUD){ next(); return; }
   try{
     const u = new SpeechSynthesisUtterance(t); const vl = LAT() && !/^[TWV]-ar-/.test(k) ? LANG : 'ar'; u.lang = (LANGS[vl].voice || [vl])[0]; const v = VOICES[vl]; if(v) u.voice = v; u.rate = .85; u.pitch = 1.1;
     u.onend = u.onerror = () => { if(my === spk) next(); };
-    speechSynthesis.speak(u);
+    const go = () => { if(my === spk) speechSynthesis.speak(u); };
+    if(IOS && Date.now() - lastCancel < 200) setTimeout(go, 160); else go();   // iPhone: speak() right after cancel() is swallowed
   }catch(e){ next(); }
 }
 let pr = 0; const praise = () => ['P01','P02','P03','P04'][pr++ % 4];
@@ -4967,11 +4992,13 @@ function factOf(w){
 // speak free text with the device voice of a language (Arabic game text, fun facts, stories)
 function sayText(text, lang, onend){
   stopAll(); const my = spk;
-  if(save.muted || !window.speechSynthesis){ if(onend) setTimeout(() => { if(my === spk) onend(); }, Math.min(6000, 700 + String(text).length * 45)); return; }
+  if(lang === 'ar' && window.DomiAr) text = DomiAr.prep(text);   // charter: every Arabic sentence goes through the reading layer
+  if(save.muted || !window.speechSynthesis || !READ_ALOUD){ if(onend) setTimeout(() => { if(my === spk) onend(); }, Math.min(6000, 700 + String(text).length * 45)); return; }
   try{
     const u = new SpeechSynthesisUtterance(text), L = LANGS[lang] || LANGS.ar; u.lang = (L.voice || [lang])[0]; const v = VOICES[lang]; if(v) u.voice = v; u.rate = .85; u.pitch = 1.1;
     let called = false; const fin = () => { if(called) return; called = true; if(my === spk && onend) onend(); };
-    u.onend = u.onerror = fin; speechSynthesis.speak(u);
+    u.onend = u.onerror = fin; const go = () => { if(my === spk) speechSynthesis.speak(u); };
+    if(IOS && Date.now() - lastCancel < 200) setTimeout(go, 160); else go();
     if(onend) setTimeout(() => { if(my === spk) fin(); }, Math.min(30000, 4000 + String(text).length * 140));   // safety net: some engines never fire onend
   }catch(e){ if(onend) onend(); }
 }
