@@ -33,7 +33,7 @@ button{font-family:inherit;cursor:pointer}
 .pill:disabled{opacity:.55}
 .langrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;gap:8px 7px;width:min(380px,94vw)}
 .langrow .pill{height:42px;font-size:15px;padding:0 6px;border-radius:18px;box-shadow:0 4px 0 #8FB7CC;min-width:0}
-.langrow .pill.long{font-size:12px;padding:0 3px;letter-spacing:-.2px}
+.langrow .pill.long{font-size:15px;line-height:1.05;padding:0 4px;white-space:normal;letter-spacing:0}
 .langrow .pill.sel{box-shadow:0 4px 0 #128C73}
 .word.w1{font-size:calc(var(--cw) * .18)}
 .word.w2{font-size:calc(var(--cw) * .155);--sw:2.5px}
@@ -194,6 +194,7 @@ html[dir=ltr] .bubble,html[dir=ltr] .win{direction:ltr}
 .nav .dotnew{position:absolute;top:-4px;left:-4px;width:20px;height:20px;border-radius:50%;background:#F0483E;border:3px solid #fff;animation:pulse 1s infinite}
 .gift-on{animation:wiggle 1.4s infinite}
 @keyframes wiggle{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}90%{transform:rotate(-6deg)}}
+.top .modes-title{min-width:0;flex:1 1 0;overflow-wrap:anywhere;hyphens:auto;line-height:1.1}
 .chip{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:16px;height:48px;padding:0 10px;font-weight:800;font-size:18px;box-shadow:0 4px 0 #8FB7CC;flex-shrink:0}
 .starsvg{width:22px;height:22px}
 /* map */
@@ -249,7 +250,10 @@ html[dir=ltr] .bubble,html[dir=ltr] .win{direction:ltr}
 .agrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .atile{border:0;background:#fff;border-radius:18px;box-shadow:0 4px 0 #E0C98F;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;font-family:inherit;color:#1B2A4A;min-width:0}
 .atile img{width:100%;height:62px;object-fit:contain}
-.atile span{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.atile span{font-size:13px;font-weight:800;white-space:nowrap;text-align:center;line-height:1.12;max-width:100%}
+.atile.wrapok span{white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.atile.wide{grid-column:span 2}
+.agrid{grid-auto-flow:dense}
 .atile.lock img{filter:brightness(0);opacity:.14}
 .atile.lock span{color:#B9A774}
 .prog{background:#fff;border-radius:16px;padding:8px 12px;margin-bottom:10px;box-shadow:0 4px 0 #E0C98F;font-weight:800}
@@ -384,7 +388,7 @@ html[dir=ltr] .bubble,html[dir=ltr] .win{direction:ltr}
     <button class="pill" id="langDe" lang="de">Deutsch</button>
     <button class="pill" id="langEs" lang="es">Español</button>
     <button class="pill" id="langFr" lang="fr">Français</button>
-    <button class="pill long" id="langId" lang="id">Bahasa Indonesia</button>
+    <button class="pill long" id="langId" lang="id">Bahasa<br>Indonesia</button>
   </div>
   <button class="big-btn" id="go" data-en="Play now">العب الآن</button>
   <div class="navrow">
@@ -595,14 +599,8 @@ window.DOMINOLA_ANIMAL_ART_IDS=["ar-001", "ar-002", "ar-003", "ar-004", "ar-005"
   // pausal form (waqf): stop on a sukun, ة → هـ sound, tanween fatha → fatha; only for words that carry diacritics
   function waqf(t){
     if(!HAS.test(t)) return t;
-    if(/ْت[َُِ]$/.test(t)) return t;                  // charter: «أَحْسَنْتَ» keeps its vowel (the iPhone swallows «أَحْسَنْتْ»)
-    // owner's iPhone tests 20 Dec 2026 (shared with Manhagola, see the charter §6):
-    if(/ٌ$/.test(t)) return t;                                             // tanween damma stays as written («كِتَابٌ، مُفِيدٌ»)
-    if(/[َُِ]ه[ُِ]$/.test(t)) return t;                                    // pronoun ـهُ / ـهِ keeps its vowel («طَائِرَتَهُ»)
-    if(/رْد[َُِ]$/.test(t) && /^[وفبل]?(ال)?ورد$/.test(strip(t))) return t.replace(/[َُِ]$/, 'ُ');   // «الورد» at a pause: the damma is the only spelling the iPhone reads right
-    if(/ْ[ء-يٱ][َُِ]$/.test(t) && !/[ةاىوي][َُِ]$/.test(t)) return t;    // a final letter after a sakin keeps its vowel («الْبَحْرِ», «الْوَرْدَ»), never a second sukun
     t = t.replace(/[ً-ِْ]+$/, '');
-    if(/ّ$/.test(t)) return t.replace(/ّ$/, 'ْ');      // charter: a doubled last letter pauses on a sukun («أُمّ» → «أُمْ»)
+    if(/ّ$/.test(t)) return t;
     const L = t.slice(-1), prev = t.slice(-2, -1);
     if(/[اآىـ]/.test(L)) return t;
     if(/[وي]/.test(L) && !/[َْ]/.test(prev)) return t;
@@ -625,38 +623,18 @@ window.DOMINOLA_ANIMAL_ART_IDS=["ar-001", "ar-002", "ar-003", "ar-004", "ar-005"
       return s + (w ? ' ' + w : '');
     });
   }
-  // ---- Arabic speech charter (docs/ARABIC-SPEECH-CHARTER.md, shared with Manhagola) ---------------------------------------
-  const CFG = {allah: 'اللاه', allahGen: 'اللّاه'};   // name of Allah: #7 at a sentence start / nominative / accusative, #1 in the genitive (owner's iPhone test, 16 Dec 2026)
-  const VERSE = /[\uFD3E\uFD3F\u0671\u06D6-\u06ED\u08F0-\u08F2]/;
-  const noVerses = t => VERSE.test(t) ? t.replace(/\uFD3F[^\uFD3E]*\uFD3E?/g, ' ، ').replace(/[^\s]*[\u0671\u06D6-\u06ED\u08F0-\u08F2][^\s]*/g, ' ') : t;   // Quran text is never read by the device voice
-  const GEN_PREV = new Set('بسم باسم اسم رسول عبد عباد بيت كتاب كلام سبحان نبي دين ذكر رحمة نعمة نعم خلق فضل أمر بإذن إذن عند حب طاعة حمد من إلى الى عن على في مع حتى سبيل وجه آيات صلاة شكر قدرة'.split(' '));
-  function allahWord(w, prev){
-    const core = strip(w), m = core.match(/^([وفبت]?)(ال|ل)?له(م)?$/); if(!m || (!m[1] && !m[2]) || (m[1] && !m[2] && core.length < 4)) return w;
-    const li = m[2] === 'ل', pre = m[1] ? m[1] + ({'و':'َ','ف':'َ','ب':'ِ','ت':'َ'})[m[1]] : '';
-    const endV = (w.match(/ه([ً-ْ]*)/) || ['', ''])[1].replace(/ّ/g, ''), pv = strip(prev || ''), pv2 = pv.replace(/^[وف](?=.{3,})/, '');
-    const gen = !m[3] && (li || m[1] === 'ب' || /ِ/.test(endV) || GEN_PREV.has(pv) || GEN_PREV.has(pv2));
-    let base = gen ? CFG.allahGen : CFG.allah;
-    if(li) base = 'لِ' + base.replace(/^[اأإٱ][ً-ْ]*ل[ً-ْ]*/, ''); else if(pre) base = 'ا' + base.replace(/^[اأإٱ][ً-ْ]*/, '');
-    return pre + base + (m[3] ? 'ُمَّ' : '');
-  }
-  function sayAllah(t){ let prev = ''; return t.replace(/[^\s،.؟!:؛]+|[،.؟!:؛]/g, w => { if(/^[،.؟!:؛]$/.test(w)){ prev = ''; return w; } const r = /لل|له/.test(strip(w)) ? allahWord(w, prev) : w; prev = w; return r; }); }
-  const VOICEFIX = t => t.replace(/بَابَا|بابا[ً-ْ]+/g, 'بابا');   // iPhone: only the unvowelled «بابا» is read with tafkhim
   const cache = new Map();
   function prep(text, notes){
     const key = String(text || ''); if(!notes && cache.has(key)) return cache.get(key);
-    let t = numbers(symbols(clean(noVerses(key).replace(/ﷺ/g, ' صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ '))), notes);
+    let t = numbers(symbols(clean(key)), notes);
     t = t.replace(WORD, tok => vowelWord(tok, notes));
-    // tanween (owner's iPhone tests 20 Dec 2026): kasra → «ـن» with no mark and ة → ت («بِأَلْوَاننْ زَاهِيَتن»); damma stays, with a short pause when a word follows; fatha is already right
-    t = t.replace(WORD, w => { if(!/\u064D$/.test(w) || /ى\u064D$/.test(w)) return w; const r = w.replace(/\u064D$/, '').replace(/ة$/, 'ت') + 'ن'; notes && notes.push('تنوين الكسر: ' + w + ' → ' + r); return r + '\uE001'; });
-    t = t.replace(/([ء-يٱ][ً-ْٰ]*)(\s+)(?=[ء-ي])/g, (m, w, sp) => /ٌ$/.test(w) ? w + '،' + sp : m);
     // clause ends: stop on sukun
     t = t.replace(/([ء-يً-ْٰ]+)(\s*)(?=[،؛:.!؟…?]|$)/g, (m, w, sp) => { const x = waqf(w); if(notes && x !== w) notes.push('وقف: ' + w + ' → ' + x); return x + sp; });
-    t = sayAllah(VOICEFIX(t)).replace(/([:؛.!؟])\s*،+/g, '$1').replace(/^[\s،]+|[\s،]+$/g, '');
-    t = t.replace(/\uE001/g, '').replace(/\s+([،؛:.!؟…?])/g, '$1').replace(/\s+/g, ' ').trim();
+    t = t.replace(/\s+([،؛:.!؟…?])/g, '$1').replace(/\s+/g, ' ').trim();
     if(!notes){ if(cache.size > 600) cache.clear(); cache.set(key, t); }
     return t;
   }
-  const api = {prep, numWords, vowelWord, waqf, clean, strip, CFG, allahWord};
+  const api = {prep, numWords, vowelWord, waqf, clean, strip};
   root.DomiAr = api; if(typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2281,10 +2259,8 @@ function ttsEn(k){
 }
 // waqf: the spoken form stops on a sukun (أَسَدْ، بَقَرَةْ، بَبَّغَاءْ) so the device voice reads the vowelled word exactly, with no invented case ending
 function waqf(t){
-  t = String(t || '').trim();
-  if(/\u0652\u062A[\u064E\u064F\u0650]$/.test(t)) return t;            // charter: «أَحْسَنْتَ» keeps its vowel
-  t = t.replace(/[\u064B-\u0650\u0652]+$/, '');
-  if(/\u0651$/.test(t)) return t.replace(/\u0651$/, '\u0652');          // charter: «أُمّ» pauses as «أُمْ»
+  t = String(t || '').trim().replace(/[\u064B-\u0650\u0652]+$/, '');
+  if(/\u0651$/.test(t)) return t;
   const L = t.slice(-1), prev = t.slice(-2, -1);
   if(/[اآىـ]/.test(L)) return t;
   if(/[وي]/.test(L) && !/[\u0652\u064E]/.test(prev)) return t;   // long vowel (دُودُو، كِيوِي) vs consonant (رَهْوْ، ظَبْيْ)
@@ -2311,12 +2287,8 @@ function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); LANGS.order.f
   const ar = vs.filter(x => /^ar/i.test(x.lang)).map(x => ({x, s: (/ar[-_]sa/i.test(x.lang) ? 30 : /ar[-_]eg/i.test(x.lang) ? -20 : 0) + (/premium|enhanced|natural|neural|google/i.test(x.name) ? 20 : 0) + (x.localService ? 5 : 0)})).sort((a, b) => b.s - a.s);
   if(ar.length) VOICES.ar = ar[0].x; }catch(e){} }
 try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
-/* Arabic speech charter: READ_ALOUD = false turns the device read-aloud off (a distorted reading is worse than none); recorded clips (AUD) always win over the device voice */
-const READ_ALOUD = true;
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1);
-let lastCancel = 0;
 let playing = null, queue = [], spk = 0;
-function stopAll(){ spk++; if(playing){ try{ playing.pause(); }catch(e){} playing = null; } try{ if(speechSynthesis.speaking || speechSynthesis.pending) lastCancel = Date.now(); speechSynthesis.cancel(); }catch(e){} }
+function stopAll(){ spk++; if(playing){ try{ playing.pause(); }catch(e){} playing = null; } try{ speechSynthesis.cancel(); }catch(e){} }
 function speak(keys){
   stopAll(); if(save.muted) return; queue = [].concat(keys || []).filter(Boolean);
   try{ if(!LAT() && !VOICES.ar && !speak._w && speechSynthesis.getVoices().length){ speak._w = 1; toast('لم نجد صوتًا عربيًا في جهازك. أضف صوتًا عربيًا من إعدادات الجهاز لتسمع القراءة.', 5000); } }catch(e){}
@@ -2325,12 +2297,11 @@ function speak(keys){
 function next(){
   const k = queue.shift(); if(!k) return; const my = spk;
   if(AUD[k]){ try{ playing = new Audio(AUD[k]); playing.onended = () => { if(my === spk) next(); }; playing.play().catch(()=>{}); }catch(e){} return; }
-  const t = ttsText(k); if(!t || !window.speechSynthesis || !READ_ALOUD){ next(); return; }
+  const t = ttsText(k); if(!t || !window.speechSynthesis){ next(); return; }
   try{
     const u = new SpeechSynthesisUtterance(t); const vl = LAT() && !/^[TWV]-ar-/.test(k) ? LANG : 'ar'; u.lang = (LANGS[vl].voice || [vl])[0]; const v = VOICES[vl]; if(v) u.voice = v; u.rate = .85; u.pitch = 1.1;
     u.onend = u.onerror = () => { if(my === spk) next(); };
-    const go = () => { if(my === spk) speechSynthesis.speak(u); };
-    if(IOS && Date.now() - lastCancel < 200) setTimeout(go, 160); else go();   // iPhone: speak() right after cancel() is swallowed
+    speechSynthesis.speak(u);
   }catch(e){ next(); }
 }
 let pr = 0; const praise = () => ['P01','P02','P03','P04'][pr++ % 4];
@@ -4109,7 +4080,7 @@ QROUND.nola = area => {
     el.style.fontSize = ''; el.style.webkitTextStrokeWidth = '';
     const cw = card.offsetWidth, ww = el.offsetWidth; if(!cw || !ww) return;
     el.dataset.fit = key;
-    const room = cw * 1.0;           // never wider than the card: neighbours in every grid are one gap apart
+    const room = cw * .94;           // never wider than the card: neighbours in every grid are one gap apart
     if(ww <= room) return;
     const f = parseFloat(getComputedStyle(el).fontSize), k = room / ww;
     el.style.fontSize = Math.max(8, f * k * .98).toFixed(2) + 'px';
@@ -4705,7 +4676,8 @@ let ENCY = {tab: 'letters', letter: null, cat: null};
 .egarea{flex:1;overflow-y:auto;padding:4px 10px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
 .navrow{flex-wrap:wrap;justify-content:center}
 .navrow{gap:6px}
-.navrow .nav{width:58px}
+.navrow .nav{width:auto;min-width:58px;padding:0 6px;box-sizing:border-box}
+.navrow .nav span{white-space:nowrap}
 `;
   document.head.appendChild(st);
 })();
@@ -5000,13 +4972,11 @@ function factOf(w){
 // speak free text with the device voice of a language (Arabic game text, fun facts, stories)
 function sayText(text, lang, onend){
   stopAll(); const my = spk;
-  if(lang === 'ar' && window.DomiAr) text = DomiAr.prep(text);   // charter: every Arabic sentence goes through the reading layer
-  if(save.muted || !window.speechSynthesis || !READ_ALOUD){ if(onend) setTimeout(() => { if(my === spk) onend(); }, Math.min(6000, 700 + String(text).length * 45)); return; }
+  if(save.muted || !window.speechSynthesis){ if(onend) setTimeout(() => { if(my === spk) onend(); }, Math.min(6000, 700 + String(text).length * 45)); return; }
   try{
     const u = new SpeechSynthesisUtterance(text), L = LANGS[lang] || LANGS.ar; u.lang = (L.voice || [lang])[0]; const v = VOICES[lang]; if(v) u.voice = v; u.rate = .85; u.pitch = 1.1;
     let called = false; const fin = () => { if(called) return; called = true; if(my === spk && onend) onend(); };
-    u.onend = u.onerror = fin; const go = () => { if(my === spk) speechSynthesis.speak(u); };
-    if(IOS && Date.now() - lastCancel < 200) setTimeout(go, 160); else go();
+    u.onend = u.onerror = fin; speechSynthesis.speak(u);
     if(onend) setTimeout(() => { if(my === spk) fin(); }, Math.min(30000, 4000 + String(text).length * 140));   // safety net: some engines never fire onend
   }catch(e){ if(onend) onend(); }
 }
@@ -5516,6 +5486,116 @@ if(window.__T){
     launch2: i => launch(i), openMap2: () => openMap(), reward2: o => reward(o), afterRewardFacts, maybeRandomFact, wordLetters, encyFactCard, duoPlace});
   Object.defineProperties(window.__T, {AST: {get: () => AST}, EG: {get: () => EG}, STY: {get: () => STY}, DUO: {get: () => DU}});
 }
+
+/* ================= DOMINOLA v2.5 — free part + subscription (client-side gate) =================
+   Rules (owner, 13 Dec 2026): a small free part, the SAME in every language; the rest by subscription.
+   FREE  : 3 playable games (stations: colors, easy chain, flip cards) · about a quarter of the encyclopedia (the first quarter of the letters,
+           their animals and letter games) · the 5 best animal stories (same 5 animals in every language, by drawing id).
+   LOCKED: everything else can be SEEN (map stations, letter tiles, story buttons show a lock) but not played / opened: tapping shows the subscription screen.
+   Everything adjustable lives in window.DOMINOLA_PLAN below. The paid state is kept in save.pro (this device).
+   NOTE: until a real payment channel is connected (buyUrl) the unlock is a code check on the device: it is NOT secure
+   against a determined user, it is only a gate for the first release. Real subscriptions must be verified server-side. */
+window.DOMINOLA_PLAN = {
+  freeStations: ['colors', 'easy', 'flip'],
+  freeStories: ['ar-005', 'ar-025', 'ar-059', 'ar-010', 'ar-002'],   // lion, shark, elephant, ladybird, octopus (drawing ids)
+  encyFreeShare: 0.25,                                               // share of the encyclopedia letters that stay open (first letters of the alphabet)
+  whatsapp: '201105636691',                                          // subscriptions are arranged by WhatsApp + the Designola store page (until a card checkout exists)
+  shopUrl: 'https://designola-4funlearning.myeasyorders.com',
+  buyUrl: '',                                                        // set to the checkout / store page when the payment channel is chosen
+  codeHashes: ['f4f7313b42332ddb6d74572b6da8abb6c69eaf8b1bf27271655af3d77e740034']   // SHA-256 of the unlock codes (test code for now)
+};
+const PLAN = window.DOMINOLA_PLAN;
+const isPro = () => !!(save && save.pro);
+const baseSt = id => String(id).replace(/^(en|de|es|fr|id)-/, '').split('~')[0];
+const stFree = i => { const s = stAt(i); return lapOf(i) === 1 && PLAN.freeStations.includes(baseSt(s.id)); };
+const freeLetters = () => { const L = ENCY_LETTERS(); return L.slice(0, Math.max(1, Math.ceil(L.length * PLAN.encyFreeShare))).map(x => x.k); };
+const letterFree = k => freeLetters().includes(k);
+const wordFree = w => letterFree(nl(w.first)) || storyFree(w);
+const storyFree = w => PLAN.freeStories.includes(astKey(w));
+const PW = {
+  ar: {t: 'ضمن الاشتراك', game: 'هذه اللعبة ضمن الاشتراك. الألعاب الثلاث المجانية مفتوحة لك، وتقدر تتفرج على الباقي.', story: 'هذه الحكاية ضمن الاشتراك. أفضل خمس حكايات مجانية في كل اللغات.', ency: 'هذا الجزء من الموسوعة ضمن الاشتراك. ربع الموسوعة مفتوح مجانًا.', what: 'الاشتراك يفتح: كل الألعاب، وكل الموسوعة، وكل حكايات الحيوانات.', sub: 'اشترك', soon: 'الاشتراك سيكون متاحًا قريبًا.', code: 'عندك كود؟', ph: 'اكتب الكود', ok: 'فتح', bad: 'الكود غير صحيح', done: 'تم الفتح! شكرًا لك 🎉', later: 'لاحقًا'},
+  en: {t: 'Part of the subscription', game: 'This game is part of the subscription. The 3 free games are open and you can still look at the rest.', story: 'This story is part of the subscription. The 5 best stories are free in every language.', ency: 'This part of the encyclopedia is part of the subscription. A quarter of it is free.', what: 'Subscribing unlocks: every game, the whole encyclopedia and every animal story.', sub: 'Subscribe', soon: 'Subscriptions are coming soon.', code: 'Have a code?', ph: 'Enter code', ok: 'Unlock', bad: 'That code is not right', done: 'Unlocked! Thank you 🎉', later: 'Not now'},
+  de: {t: 'Teil des Abos', game: 'Dieses Spiel gehört zum Abo. Die 3 kostenlosen Spiele sind offen, und den Rest kannst du dir ansehen.', story: 'Diese Geschichte gehört zum Abo. Die 5 besten Geschichten sind in jeder Sprache kostenlos.', ency: 'Dieser Teil des Lexikons gehört zum Abo. Ein Viertel ist kostenlos.', what: 'Das Abo schaltet frei: alle Spiele, das ganze Lexikon und alle Tiergeschichten.', sub: 'Abonnieren', soon: 'Abos kommen bald.', code: 'Du hast einen Code?', ph: 'Code eingeben', ok: 'Freischalten', bad: 'Der Code stimmt nicht', done: 'Freigeschaltet! Danke 🎉', later: 'Nicht jetzt'},
+  es: {t: 'Parte de la suscripción', game: 'Este juego forma parte de la suscripción. Los 3 juegos gratis están abiertos y puedes mirar el resto.', story: 'Este cuento forma parte de la suscripción. Los 5 mejores cuentos son gratis en todos los idiomas.', ency: 'Esta parte de la enciclopedia forma parte de la suscripción. Una cuarta parte es gratis.', what: 'La suscripción abre: todos los juegos, toda la enciclopedia y todos los cuentos de animales.', sub: 'Suscribirse', soon: 'Las suscripciones llegarán pronto.', code: '¿Tienes un código?', ph: 'Escribe el código', ok: 'Desbloquear', bad: 'El código no es correcto', done: '¡Desbloqueado! Gracias 🎉', later: 'Ahora no'},
+  fr: {t: 'Dans l’abonnement', game: 'Ce jeu fait partie de l’abonnement. Les 3 jeux gratuits sont ouverts et tu peux regarder le reste.', story: 'Cette histoire fait partie de l’abonnement. Les 5 meilleures histoires sont gratuites dans toutes les langues.', ency: 'Cette partie de l’encyclopédie fait partie de l’abonnement. Un quart est gratuit.', what: 'L’abonnement débloque : tous les jeux, toute l’encyclopédie et toutes les histoires d’animaux.', sub: 'S’abonner', soon: 'Les abonnements arrivent bientôt.', code: 'Tu as un code ?', ph: 'Saisis le code', ok: 'Débloquer', bad: 'Ce code n’est pas bon', done: 'Débloqué ! Merci 🎉', later: 'Pas maintenant'},
+  id: {t: 'Bagian langganan', game: 'Permainan ini termasuk langganan. 3 permainan gratis terbuka dan kamu masih bisa melihat sisanya.', story: 'Cerita ini termasuk langganan. 5 cerita terbaik gratis di semua bahasa.', ency: 'Bagian ensiklopedia ini termasuk langganan. Seperempatnya gratis.', what: 'Berlangganan membuka: semua permainan, seluruh ensiklopedia, dan semua cerita hewan.', sub: 'Berlangganan', soon: 'Langganan segera hadir.', code: 'Punya kode?', ph: 'Masukkan kode', ok: 'Buka', bad: 'Kode tidak benar', done: 'Terbuka! Terima kasih 🎉', later: 'Nanti'}
+};
+const pw = k => (PW[LANG] || PW.en)[k];
+async function sha256Hex(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+const waLink = () => 'https://wa.me/' + PLAN.whatsapp + '?text=' + encodeURIComponent(LANG === 'ar' ? 'أهلًا، عايزة أشترك في لعبة دومينولا' : 'Hello! I would like to subscribe to the DOMINOLA game');
+function paywall(kind){
+  const box = pop(`<div style="font-size:46px">🔒</div><h2 style="margin:4px 0 8px;color:#4A1D7A;font-size:clamp(24px,8vw,32px);line-height:1.15;overflow-wrap:anywhere">${pw('t')}</h2>
+    <p style="font-size:17px;line-height:1.5;color:#1B2A4A;margin:0 0 8px">${pw(kind)}</p>
+    <p style="font-size:15px;line-height:1.5;color:#5B21A8;margin:0 0 12px;font-weight:700">${pw('what')}</p>
+    <a class="big-btn" id="pwSub" href="${waLink()}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;width:100%;min-width:0;height:54px;font-size:19px;background:#1FA855;box-shadow:0 6px 0 #0E7A3B;color:#fff;box-sizing:border-box">💬 ${pw('sub')} · WhatsApp</a>
+    <a class="big-btn" id="pwShop" href="${PLAN.shopUrl}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;width:100%;min-width:0;height:50px;font-size:18px;margin-top:10px;background:#8A3FD8;box-shadow:0 6px 0 #5B21A8;color:#fff;box-sizing:border-box">🛒 Designola</a>
+    <p id="pwMsg" style="min-height:22px;margin:8px 0 0;font-size:15px;color:#B0123A;font-weight:700"></p>
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-size:15px;color:#1B2A4A">${pw('code')}</summary>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="pwCode" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="${pw('ph')}" style="flex:1;min-width:0;height:46px;font-size:18px;border:3px solid #8A3FD8;border-radius:14px;padding:0 10px;text-align:center"><button class="big-btn" id="pwOk" style="min-width:96px;width:auto;padding:0 14px;white-space:nowrap;flex:none;height:46px;font-size:17px;background:#1FC2A0;box-shadow:0 5px 0 #0E8A71">${pw('ok')}</button></div></details>
+    <button class="pill" id="pwLater" style="margin-top:12px;height:40px;font-size:15px">${pw('later')}</button>`);
+  const msg = box.querySelector('#pwMsg');
+  box.querySelector('#pwLater').onclick = closePop;
+  box.querySelector('#pwOk').onclick = async () => {
+    const c = box.querySelector('#pwCode').value.trim().toUpperCase(); if(!c) return;
+    let h = ''; try { h = await sha256Hex(c); } catch(e){}
+    if(h && PLAN.codeHashes.includes(h)){ save.pro = true; persist(); msg.style.color = '#0E8A71'; msg.textContent = pw('done'); sfx.yay && sfx.yay(); setTimeout(() => { closePop(); refreshStart(); }, 1100); }
+    else { msg.style.color = '#B0123A'; msg.textContent = pw('bad'); }
+  };
+}
+// 1) games: without the subscription only the free stations are open; the others stay on the map, locked, and tapping one shows the subscription screen
+(function(){ const _open = isOpen;
+  isOpen = function(i){ return isPro() ? _open.apply(this, arguments) : stFree(i); }; })();
+(function(){ const _launch = launch;
+  launch = function(i){ if(!isPro() && !stFree(i)){ return paywall('game'); } return _launch.apply(this, arguments); }; })();
+(function(){ const _map = openMap;
+  openMap = function(){ const r = _map.apply(this, arguments);
+    if(!isPro()) document.querySelectorAll('#mapTrack .station').forEach(b => { if(!stFree(+b.dataset.i)) b.onclick = () => { ctx(); sfx.pick && sfx.pick(); paywall('game'); }; });
+    return r; }; })();
+(function(){ const f = $('navFriend'); if(!f) return; const o = f.onclick;
+  f.onclick = function(){ if(!isPro()){ ctx(); sfx.pick && sfx.pick(); return paywall('game'); } return o.apply(this, arguments); }; })();
+// 2) encyclopedia: every letter page can be browsed; the first quarter of the letters is fully open (animals + letter game);
+//    in the other letters the animals and the letter game are locked, except the animals of the 5 free stories
+(function(){ const _draw = drawEncy;
+  drawEncy = function(){ const r = _draw.apply(this, arguments); if(isPro()) return r; const body = $('encyBody');
+    body.querySelectorAll('.etile').forEach(b => { if(!letterFree(b.dataset.k)) b.insertAdjacentHTML('beforeend', '<span class="ck" style="background:#8A3FD8">🔒</span>'); });
+    body.querySelectorAll('.atile').forEach(b => { const w = wordById(b.dataset.id); if(w && !wordFree(w)){ b.style.position = 'relative'; b.style.opacity = '.8'; b.insertAdjacentHTML('beforeend', '<span style="position:absolute;top:2px;right:4px;font-size:18px">🔒</span>'); } });
+    const g = $('eGame'); if(g && !letterFree(ENCY.letter)) g.textContent = '🔒 ' + g.textContent.replace('🎮 ', '');
+    return r; }; })();
+(function(){ const _card = encyFactCard;
+  encyFactCard = function(w){ if(!isPro() && !wordFree(w)) return paywall('ency'); return _card.apply(this, arguments); }; })();
+(function(){ const _g = startLetterGame;
+  startLetterGame = function(k){ if(!isPro() && !letterFree(k)) return paywall('ency'); return _g.apply(this, arguments); }; })();
+// 3) animal stories outside the free 5 need the subscription (the story button shows a lock)
+(function(){ const _open = openAnimalStory;
+  openAnimalStory = function(w, back){ if(!isPro() && !storyFree(w)) return paywall('story'); return _open.apply(this, arguments); }; })();
+(function(){ const _card = encyFactCard;
+  encyFactCard = function(w){ const r = _card.apply(this, arguments); const b = document.getElementById('eStory'); if(b && !isPro() && !storyFree(w) && !b.textContent.includes('🔒')) b.textContent = '🔒 ' + b.textContent; return r; }; })();
+Object.assign(window.__T || {}, {openParent, openGift, openAlbum, openShop, langWords, closePop, wordById, ENCY_LETTERS, openMap, encyFactCard, openAnimalStory, drawEncy, launch, isPro, PLAN, paywall, storyFree, stFree, letterFree, wordFree, freeLetters, setPro: v => { save.pro = !!v; persist(); }});
+
+/* ================= DOMINOLA v2.5 — animal name tiles =================
+   A single (non-compound) animal name is never broken over two lines. If it does not fit one grid column, its tile takes TWO columns
+   (wide tile). Compound names (with a space or hyphen: «chauve-souris», «نمر سيفي الأسنان») may wrap at the space/hyphen only;
+   if a part is still too long the tile becomes wide too. */
+(function(){
+  const SEP = /[\s\-\u2010\u2011\u00AD]/;
+  function fit(tile){
+    const sp = tile.querySelector('span'); if(!sp || !tile.offsetParent) return;
+    const key = tile.clientWidth + '|' + sp.textContent + '|' + (typeof LANG !== 'undefined' ? LANG : ''); if(tile.dataset.tf === key) return;
+    tile.classList.remove('wide', 'wrapok');
+    const over = () => sp.scrollWidth > sp.clientWidth + 1 || sp.scrollWidth > tile.clientWidth - 8;
+    if(over()){
+      if(SEP.test(sp.textContent.trim())){ tile.classList.add('wrapok'); if(over()) tile.classList.remove('wrapok'), tile.classList.add('wide'); }
+      else tile.classList.add('wide');
+    }
+    tile.dataset.tf = tile.clientWidth + '|' + sp.textContent + '|' + (typeof LANG !== 'undefined' ? LANG : '');
+  }
+  function all(root){ (root || document).querySelectorAll('.atile').forEach(t => { delete t.dataset.tf; fit(t); }); }
+  let raf = 0; const queue = () => { if(!raf) raf = requestAnimationFrame(() => { raf = 0; all(); }); };
+  new MutationObserver(queue).observe(document.body, {childList: true, subtree: true});
+  window.addEventListener('resize', queue);
+  if(document.fonts){ document.fonts.ready.then(queue); }
+  if(window.__T) window.__T.fitTiles = all;
+})();
 
 drawMute(); refreshStart();
 })();
